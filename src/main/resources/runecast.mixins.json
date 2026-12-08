@@ -13,7 +13,10 @@
     "LivingEntityFallMixin"
   ],
   "server": [],
-  "client": [],
+  "client": [
+    "client.ItemRendererGlintMixin",
+    "client.HeldItemRendererGlintMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

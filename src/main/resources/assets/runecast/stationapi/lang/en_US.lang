@@ -1,1 +1,3 @@
 # @ is a shorthand for the current mod id, which is runecast. E.g: tile.@.redclay.name
+gui.@.ritual=Runecast Ritual
+gui.@.ritual.hint=Drop together on the ground

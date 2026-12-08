@@ -4,7 +4,9 @@
   "version": "${version}",
   "name": "Runecast",
   "description": "Enchant tools and gear by throwing items on the ground.",
-  "authors": ["gabrielkaszewski"],
+  "authors": [
+    "gabrielkaszewski"
+  ],
   "license": "CC0-1.0",
   "icon": "assets/runecast/icon.png",
   "environment": "*",
@@ -15,10 +17,18 @@
     "stationapi:event_bus_client": [
       "dev.gabrielkaszewski.runecast.events.init.ClientListener"
     ],
-    "stationapi:event_bus_server": []
+    "stationapi:event_bus_server": [],
+    "alwaysmoreitems:plugin": [
+      "dev.gabrielkaszewski.runecast.compat.ami.RunecastAmiPlugin"
+    ]
   },
-  "mixins": ["runecast.mixins.json"],
+  "mixins": [
+    "runecast.mixins.json"
+  ],
   "depends": {
     "minecraft": "1.0.0-beta.7.3"
+  },
+  "suggests": {
+    "alwaysmoreitems": "*"
   }
 }
