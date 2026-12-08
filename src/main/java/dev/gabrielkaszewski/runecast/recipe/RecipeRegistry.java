@@ -50,8 +50,9 @@ public final class RecipeRegistry {
     }
 
     private static EffectDefinition loadJsonFile(String json) {
-        RECIPES.addAll(parseFile(json));
         JsonObject root = GSON.fromJson(json, JsonObject.class);
+        Integer maxLevel = root.has("max_level") ? root.get("max_level").getAsInt() : null;
+        RECIPES.addAll(validLevels(parseFile(json), maxLevel));
         String enchantmentId = root.get("enchantment").getAsString();
         if (root.has("display_name")) {
             DISPLAY_NAMES.put(enchantmentId, root.get("display_name").getAsString());
@@ -60,6 +61,26 @@ public final class RecipeRegistry {
             return parseEffectDefinition(root);
         }
         return null;
+    }
+
+    /**
+     * Drops (and logs) recipes that don't raise the level or go past {@code maxLevel}, so a data typo
+     * can't create e.g. Sharpness VI. Without {@code max_level} in the file, only the ordering is checked.
+     */
+    private static List<EnchantRecipe> validLevels(List<EnchantRecipe> recipes, Integer maxLevel) {
+        List<EnchantRecipe> valid = new ArrayList<>();
+        for (EnchantRecipe r : recipes) {
+            if (r.getToLevel() <= r.getFromLevel()) {
+                LOGGER.error("[Runecast] Skipping {} recipe {} -> {}: to_level must be above from_level",
+                    r.getEnchantmentId(), r.getFromLevel(), r.getToLevel());
+            } else if (maxLevel != null && r.getToLevel() > maxLevel) {
+                LOGGER.error("[Runecast] Skipping {} recipe {} -> {}: above max_level {}",
+                    r.getEnchantmentId(), r.getFromLevel(), r.getToLevel(), maxLevel);
+            } else {
+                valid.add(r);
+            }
+        }
+        return valid;
     }
 
     private static EffectDefinition parseEffectDefinition(JsonObject root) {

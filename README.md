@@ -14,7 +14,7 @@ Drop the item you want to enchant (the **target**) and the ingredients for the n
 
 ## Recipes
 
-Recipes live in `src/main/resources/data/runecast/enchant_recipes/`, one JSON file per enchantment (format in [CONTEXT.md](CONTEXT.md)).
+Recipes live in `src/main/resources/data/runecast/enchant_recipes/`, one JSON file per enchantment. To add or change one, see [docs/adding-enchantments.md](docs/adding-enchantments.md).
 
 | Level | Ingredients | Target tiers |
 |---|---|---|

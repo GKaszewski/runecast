@@ -7,6 +7,8 @@
 - Optional `meta` on recipe ingredients to require an item variant (Aqua Affinity now takes lapis, not any dye).
 - In-world end-to-end tests: `./gradlew runGameTest`.
 - Enchantment glint on enchanted items in inventory, hotbar and hand.
+- Recipes above `max_level`, or that don't raise the level, are rejected at load with a logged error.
+- Guide for adding recipes and enchantments: `docs/adding-enchantments.md`.
 - AlwaysMoreItems integration: a "Runecast Ritual" recipe page for every loaded recipe (optional dependency).
 
 ### Changed
