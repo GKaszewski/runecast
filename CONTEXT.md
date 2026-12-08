@@ -3,94 +3,108 @@
 ## Core Terms
 
 **Enchantment**
-A named modifier applied to an item, stored as NBT on the `ItemStack`. Has an id, a current level, and a max level. Each enchantment has an `EffectDefinition` registered with the `EffectRegistry`.
+A named modifier applied to an item, stored as NBT on the `ItemStack`. Has an id, a current level, and a max level. Each enchantment is one JSON file that declares both its recipes and its `EffectDefinition`.
 
 **Target**
-The single item on the ground (as `EntityItem`) that is being enchanted. Must match the recipe's `targets` list. Exactly one valid target may be present in the ritual radius — if multiple are found, nothing triggers. The target is also the item whose tick drives detection.
+The single item on the ground (as `ItemEntity`) that is being enchanted. Must be listed in a recipe's `targets`. Exactly one valid target may be in the ritual radius — if several are, nothing triggers (ADR 0001). The target's tick drives detection.
 
 **Ingredient**
-A vanilla item dropped on the ground (as `EntityItem`) within 1 block of the target. Consumed server-side when a recipe matches. Ingredients are never tools, weapons, or armor — those categories are reserved for targets.
+A vanilla item dropped on the ground within the ritual radius of the target. Consumed server-side when a recipe matches; surplus is left on the ground. Ingredients are never tools, weapons, or armor — those are reserved for targets.
+
+**Ingredient Variant (meta)**
+An ingredient may require a specific item metadata, e.g. lapis lazuli is `minecraft:dye` with `meta` 4. Without `meta`, every variant of the item counts. A ritual cluster counts each stack under its plain id and under `id@meta`.
 
 **Recipe**
-A JSON-defined rule that maps a `(target type, from_level, ingredient set)` → `to_level`. Loaded at startup from `data/runecast/enchant_recipes/`. One file per enchantment. Multiple recipe entries per file allow both incremental leveling and level-skipping.
+A JSON rule mapping `(target type, from_level, ingredient set)` → `to_level`. Loaded at startup from `data/runecast/enchant_recipes/` (ADR 0002). Multiple entries per file allow incremental leveling and level skipping.
 
 **Ritual**
-The act of placing a target and ingredients within range. A ritual is valid when exactly one target and all required ingredients (with correct counts) are within the ritual radius. Triggers after the settle timer elapses, re-validated at fire time.
+Placing a target and ingredients within range. Valid when exactly one target and all required ingredients (with counts, and variants where specified) are in the ritual radius. Fires after the settle timer, re-validated at fire time.
 
 **Ritual Radius**
-1 block. All `EntityItem`s within a 1-block AABB centered on the target are considered part of the ritual.
+1 block. All `ItemEntity`s within a 1-block AABB around the target are part of the ritual.
 
 **Settle Timer**
-A countdown (default: 20 ticks / 1 second, defined as a named constant) that begins when a valid ritual is detected on the target's tick. The cluster is re-validated only at fire time — mid-timer invalidation does not cancel the timer.
+A 20-tick countdown (named constant) that starts when a valid ritual is detected on the target's tick. Re-validated only at fire time — mid-timer invalidation does not cancel it.
 
 ## Effect System
 
 **Effect**
-A modifier applied by an enchantment at use-time. Two kinds: `GenericEffect` (attribute + formula, fully JSON-defined) and `CustomEffect` (references a named Java implementation by ID).
-
-**GenericEffect**
-An effect defined entirely in JSON: an attribute ID and a formula shape with parameters. Requires no Java code to add. Example: `{"attribute": "mining_speed", "shape": "additive_multiplier", "per_level": 0.3}`.
-
-**CustomEffect**
-An effect referencing a named Java implementation registered with the `EffectRegistry`. Referenced from JSON by ID: `{"custom": "runecast:underwater_mining_boost"}`. Used for conditional or side-effecting behaviors that cannot be expressed as a formula.
+A modifier an enchantment applies at use time. Two kinds, both declared in the enchantment's JSON:
+- **Generic** — an attribute plus a formula, fully JSON-defined: `{"attribute": "mining_speed", "shape": "additive_multiplier", "per_level": 0.3}`.
+- **Custom** — references a named Java implementation: `{"custom": "runecast:underwater_mining_boost"}`. For conditional behavior a formula can't express.
 
 **Attribute**
-A game property that a `GenericEffect` modifies. Each attribute has a registered `AttributeApplicator` in Java that applies a computed formula value at the correct hook point. Defined vocabulary: `mining_speed`, `attack_damage`, `fall_damage_reduction`, `durability_skip_chance`, `reach_distance`, `knockback_bonus`, `movement_speed`, `arrow_damage`, `loot_bonus`.
+A game property a Generic effect modifies. Each has one `…Applicator` in Java, invoked from a mixin hook:
+
+| Attribute | Hook | Read from |
+|---|---|---|
+| `mining_speed` | block breaking speed | held item + worn armor |
+| `attack_damage` | melee hit, folded into vanilla's damage call | held item |
+| `knockback_bonus` | landed melee hit | held item |
+| `fall_damage_reduction` | landing | boots |
+| `durability_skip_chance` | `ItemStack.damage` | the damaged item |
+| `loot_bonus` | `Block.afterBreak` — ores only (ADR 0003) | held item |
+| `reach_distance` | StationAPI `PlayerEvent.Reach` (client) | held item |
 
 **Formula**
-A parameterized scaling function applied to the enchantment level to produce a modifier value. Four shapes:
-- `additive_multiplier` — `value *= 1 + per_level * level`
-- `additive_flat` — `value += per_level * level`
-- `reductive` — `value *= 1 - min(per_level * level, cap)`
-- `inverse_chance` — `pass_chance = 1 / (level + denominator)` (used for probability effects like Unbreaking)
-
-**AttributeApplicator**
-A Java class registered against an attribute ID. Receives a precomputed formula value (a float) and the current game context (tool, target, CIR, etc.), and applies it via the appropriate mixin hook. Replaces the per-enchantment handler classes.
+A function of enchantment level producing the value passed to an applicator:
+- `additive_multiplier` — `1 + per_level * level` (a multiplier)
+- `additive_flat` — `per_level * level` (a bonus; integral hooks round it)
+- `reductive` — `max(1 - per_level * level, 1 - cap)` (the fraction that remains)
+- `inverse_chance` — `1 / (level + denominator)` (probability the durability loss happens)
 
 **EffectRegistry**
-Central registry mapping attribute IDs → `AttributeApplicator` implementations, and custom effect IDs → `CustomEffect` implementations. Loaded at startup alongside recipes.
+Maps attribute ids → applicators and custom ids → custom effects, holds loaded `EffectDefinition`s, and computes the combined effect of an item's enchantments for each hook.
 
 **EffectDefinition**
-A composition of effects with metadata: enchantment ID, display name, max level, and list of `Effect`s. Declared once; replaces the scattered per-enchantment registrations in InitListener.
+Enchantment id, display name, max level, and list of `Effect`s, parsed from the enchantment's JSON.
 
 ## Architecture Constraints
 
-**Thin mixins:** Mixin classes are thin callers only — no logic lives in a mixin. Pattern: Mixin → caller → domain class.
+**Thin mixins:** Mixin classes only gather context and call into the domain (`EffectRegistry`, applicators, detection). Pattern: Mixin → domain class.
 
-**Client/server split:** Beta 1.7.3 has no integrated server. Any server-side event requiring a client-side effect (particles, sounds) must use an explicit packet.
+**Client/server split:** Beta 1.7.3 has no integrated server. Server-side events that need a client effect (particles) use an explicit packet. Some vanilla methods exist only in the client jar (e.g. `PlayerInventory.getArmorStack`) — calling them from common code crashes dedicated servers. The game test (see README) exercises the server path to catch this.
 
-**Decoupled from Minecraft:** Domain logic avoids direct Minecraft imports where possible. Minecraft types are wrapped or passed as parameters at the boundary.
+**Decoupled from Minecraft:** Domain logic avoids Minecraft imports where possible; matching (`RitualScanner`, `RitualDetector`) is pure and unit-tested.
 
-## Enchantments (v1)
+## Enchantments
 
-| ID | Max Level | Hook type |
-|---|---|---|
-| `runecast:efficiency` | V | Tool use (mining speed) |
-| `runecast:sharpness` | V | Attack (bonus damage) |
-| `runecast:feather_falling` | IV | Damage (fall damage reduction) |
-| `runecast:aqua_affinity` | I | Tool use (underwater mining) |
-| `runecast:unbreaking` | III | Durability (chance to not consume) |
+| ID | Max | Targets | Effect |
+|---|---|---|---|
+| `runecast:sharpness` | V | swords | +0.5 damage/level |
+| `runecast:efficiency` | V | pickaxes, shovels, axes | ×(1 + 0.3/level) mining speed |
+| `runecast:unbreaking` | III | pickaxes, swords, boots | durability loss chance 1/(level+1) |
+| `runecast:feather_falling` | IV | boots | fall distance −20%/level (cap 80%) |
+| `runecast:aqua_affinity` | I | helmets | ×5 mining speed underwater |
+| `runecast:knockback` | II | swords | +0.5 push/level |
+| `runecast:fortune` | II | pickaxes | +1 drop roll/level on coal, diamond, redstone, lapis ore |
+| `runecast:reach` | II | swords, pickaxes, shovels, axes | +1 block reach/level |
+
+Higher levels are restricted to better tiers (see the JSON files).
 
 ## NBT Format
 
-Enchantments stored on `ItemStack` as:
 ```
 {Enchantments: [{id: "runecast:sharpness", lvl: 2}]}
 ```
 
 ## Recipe File Format
 
-One JSON file per enchantment at `data/runecast/enchant_recipes/<id>.json`:
+One JSON file per enchantment at `src/main/resources/data/runecast/enchant_recipes/<id>.json`:
 ```json
 {
-  "enchantment": "runecast:sharpness",
+  "display_name": "Aqua Affinity",
+  "enchantment": "runecast:aqua_affinity",
+  "max_level": 1,
+  "effects": [{"custom": "runecast:underwater_mining_boost"}],
   "recipes": [
     {
       "from_level": 0,
       "to_level": 1,
-      "targets": ["minecraft:wooden_sword", "minecraft:stone_sword"],
+      "targets": ["minecraft:iron_helmet"],
       "ingredients": [
-        {"item": "minecraft:flint", "count": 2}
+        {"item": "minecraft:dye", "meta": 4, "count": 3},
+        {"item": "minecraft:clay_ball", "count": 4}
       ]
     }
   ]

@@ -1,0 +1,22 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+- Knockback (I–II), Fortune (I–II) and Reach (I–II) enchantments.
+- Optional `meta` on recipe ingredients to require an item variant (Aqua Affinity now takes lapis, not any dye).
+- In-world end-to-end tests: `./gradlew runGameTest`.
+- Enchantment glint on enchanted items in inventory, hotbar and hand.
+- AlwaysMoreItems integration: a "Runecast Ritual" recipe page for every loaded recipe (optional dependency).
+
+### Changed
+- Rebalanced recipes: cheap entry levels, top levels need gold, glowstone or diamonds and better tool tiers.
+- Fortune only adds drops for coal, diamond, redstone and lapis ore, so placeable blocks can't be duplicated.
+- Knockback strength now scales with level.
+- Updated StationAPI 2.0.0-alpha.6.5, Fabric Loader 0.20.1, Loom 1.19.7, Gradle 9.9.3, AlwaysMoreItems 1.10.4 (+ Glass Networking), Gson 2.15.0, JUnit 6.1.3.
+
+### Fixed
+- Feather Falling crashed dedicated servers when a player landed wearing boots.
+- Sharpness added no damage: its bonus was a second hit swallowed by invulnerability frames.
+- Aqua Affinity did nothing: mining only read the held tool, not the worn helmet.
+- Recipes failed to load in development runs where classes and resources are separate roots.
