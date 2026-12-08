@@ -10,9 +10,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.modificationstation.stationapi.api.network.packet.PacketHelper;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 public final class RitualApplicator {
     private RitualApplicator() {}
@@ -31,21 +31,26 @@ public final class RitualApplicator {
     }
 
     private static void consumeIngredients(World world, ItemEntity target, List<EnchantIngredient> required) {
-        Map<String, Integer> toConsume = new HashMap<>();
-        for (EnchantIngredient ing : required) {
-            toConsume.put(ing.getItemId(), ing.getCount());
+        List<ItemEntity> nearby = RitualCluster.collect(world, target).entities();
+        // Exact-variant ingredients first, so an "any variant" slot can't eat the specific one.
+        List<EnchantIngredient> ordered = new ArrayList<>(required);
+        ordered.sort(Comparator.comparing(ing -> ing.getMeta() == null));
+        for (EnchantIngredient ing : ordered) {
+            int needed = ing.getCount();
+            for (ItemEntity entity : nearby) {
+                if (needed <= 0) break;
+                if (entity.dead || !matches(ing, entity.stack)) continue;
+                int consumed = Math.min(needed, entity.stack.count);
+                entity.stack.count -= consumed;
+                if (entity.stack.count <= 0) entity.dead = true;
+                needed -= consumed;
+            }
         }
+    }
 
-        for (ItemEntity entity : RitualCluster.collect(world, target).entities()) {
-            String id = ItemIds.resolve(entity.stack);
-            if (id == null) continue;
-            int needed = toConsume.getOrDefault(id, 0);
-            if (needed <= 0) continue;
-            int consumed = Math.min(needed, entity.stack.count);
-            entity.stack.count -= consumed;
-            if (entity.stack.count <= 0) entity.dead = true;
-            toConsume.put(id, needed - consumed);
-        }
+    private static boolean matches(EnchantIngredient ing, ItemStack stack) {
+        return ing.getItemId().equals(ItemIds.resolve(stack))
+            && (ing.getMeta() == null || ing.getMeta() == stack.getDamage());
     }
 
 }

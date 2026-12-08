@@ -43,12 +43,26 @@ public final class EffectRegistry {
     /** Accumulated bonus: sum of each matching applicator's contribution. */
     public static float computeAttackBonus(ItemStack stack)   { return sumGenericEffects(stack, ATTACK,    AttackApplicator::apply); }
     public static float computeKnockbackBonus(ItemStack stack) { return sumGenericEffects(stack, KNOCKBACK, KnockbackApplicator::apply); }
+
+    /** Whole hit points to add to a melee hit (vanilla damage is integral). */
+    public static int attackDamageBonus(ItemStack weapon) { return Math.round(computeAttackBonus(weapon)); }
+    /** Extra knockback strength for a landed melee hit. */
+    public static int knockbackBonus(ItemStack weapon)    { return Math.round(computeKnockbackBonus(weapon)); }
     public static float computeReachBonus(ItemStack stack)    { return sumGenericEffects(stack, REACH,     ReachApplicator::apply); }
-    public static float computeLootBonus(ItemStack stack)     { return sumGenericEffects(stack, LOOT,      LootApplicator::apply); }
+    public static float computeLootBonus(ItemStack stack, Block block) {
+        return sumGenericEffects(stack, LOOT, (app, fv) -> app.apply(fv, block));
+    }
 
     /** Fold: each applicator transforms the running value. */
     public static float applyFall(ItemStack boots, float distance) {
         return foldGenericEffects(boots, distance, FALL, (app, cur, fv) -> app.apply(cur, fv));
+    }
+
+    /** Mining: folds the held tool's effects, then each worn armor piece's, into the speed. */
+    public static float applyMining(ItemStack held, ItemStack[] armor, float speed, Block block, LivingEntity miner) {
+        float result = applyMining(held, speed, block, miner);
+        for (ItemStack piece : armor) result = applyMining(piece, result, block, miner);
+        return result;
     }
 
     /** Mining: fold with full context + custom effects. */

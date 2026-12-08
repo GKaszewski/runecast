@@ -13,6 +13,7 @@ import java.util.*;
 import java.util.stream.Stream;
 
 public final class RecipeRegistry {
+    private static final String RECIPE_DIR = "data/runecast/enchant_recipes";
     private static final List<EnchantRecipe> RECIPES = new ArrayList<>();
     private static final Gson GSON = new Gson();
     private static final Logger LOGGER = LogManager.getLogger("runecast");
@@ -25,9 +26,11 @@ public final class RecipeRegistry {
         DISPLAY_NAMES.clear();
         List<EffectDefinition> defs = new ArrayList<>();
         ModContainer mod = FabricLoader.getInstance().getModContainer("runecast").orElseThrow();
-        Path dir = mod.getRootPaths().get(0).resolve("data/runecast/enchant_recipes");
-        if (!Files.isDirectory(dir)) {
-            LOGGER.warn("[Runecast] Recipe directory not found: {} — no enchantments will be available", dir);
+        // findPath searches every root: dev runs split classes and resources into separate roots.
+        Path dir = mod.findPath(RECIPE_DIR).filter(Files::isDirectory).orElse(null);
+        if (dir == null) {
+            LOGGER.warn("[Runecast] Recipe directory {} not found in {} — no enchantments will be available",
+                RECIPE_DIR, mod.getRootPaths());
             return defs;
         }
         try (Stream<Path> files = Files.list(dir)) {
@@ -110,6 +113,7 @@ public final class RecipeRegistry {
                 JsonObject ing = i.getAsJsonObject();
                 ingredients.add(new EnchantIngredient(
                     ing.get("item").getAsString(),
+                    ing.has("meta") ? ing.get("meta").getAsInt() : null,
                     ing.get("count").getAsInt()
                 ));
             }

@@ -17,8 +17,8 @@ public class BlockAfterBreakMixin {
         if (world.isRemote) return;
         ItemStack held = player.inventory.getSelectedItem();
         if (held == null) return;
-        int extraRolls = Math.round(EffectRegistry.computeLootBonus(held));
         Block self = (Block) (Object) this;
+        int extraRolls = Math.round(EffectRegistry.computeLootBonus(held, self));
         for (int i = 0; i < extraRolls; i++) {
             self.dropStacks(world, x, y, z, meta);
         }

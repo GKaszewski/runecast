@@ -38,7 +38,7 @@ public final class RitualDetector {
         Map<String, Integer> available
     ) {
         for (EnchantIngredient ing : required) {
-            if (available.getOrDefault(ing.getItemId(), 0) < ing.getCount()) return false;
+            if (available.getOrDefault(ing.matchKey(), 0) < ing.getCount()) return false;
         }
         return true;
     }

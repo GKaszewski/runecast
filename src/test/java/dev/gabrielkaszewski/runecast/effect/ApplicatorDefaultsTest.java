@@ -47,8 +47,10 @@ public class ApplicatorDefaultsTest {
     }
 
     @Test
-    void lootDefaultIsIdentity() {
-        assertEquals(3.0f, LootApplicator.DEFAULT.apply(3.0f), 0.001f);
+    void lootDefaultGivesNoExtraRollsOutsideTheOreWhitelist() {
+        // Non-ores (null here; real ore blocks are covered by the in-world game test) must never get
+        // extra rolls: blocks that drop themselves or their crafting ingredients would be duplicable.
+        assertEquals(0f, LootApplicator.DEFAULT.apply(3.0f, null), 0.001f);
     }
 
     @Test

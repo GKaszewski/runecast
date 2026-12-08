@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.gabrielkaszewski.runecast.gametest.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["EntityInvoker"],
+  "server": ["MinecraftServerMixin", "ServerPlayerEntityMixin", "ServerPlayerEntityAccessor"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "runecast-gametest",
+  "version": "1.0.0",
+  "name": "Runecast Game Tests",
+  "description": "Dev-only in-world end-to-end tests for Runecast. Never shipped.",
+  "environment": "server",
+  "mixins": ["runecast-gametest.mixins.json"],
+  "depends": {
+    "runecast": "*"
+  }
+}

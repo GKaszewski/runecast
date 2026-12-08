@@ -3,11 +3,12 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.URI
 import java.net.URL
+import java.time.Duration
 
 plugins {
 	id("maven-publish")
-	id("fabric-loom") version "1.15.3"
-	id("babric-loom-extension") version "1.15.3"
+	id("fabric-loom") version "1.19.7"
+	id("babric-loom-extension") version "1.19.1"
 }
 
 //noinspection GroovyUnusedAssignment
@@ -18,21 +19,28 @@ base.archivesName = project.properties["archives_base_name"] as String
 version = project.properties["mod_version"] as String
 group = project.properties["maven_group"] as String
 
+// In-world end-to-end tests: a dev-only mod run on a throwaway dedicated server (see runGameTest).
+val gametest: SourceSet = sourceSets.create("gametest") {
+	compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
+	runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
+}
+
+val gameTestDir = file("run/gametest")
+val gameTestReport = gameTestDir.resolve("gametest-report.txt")
+
 loom {
-//	accessWidenerPath = file("src/main/resources/examplemod.accesswidener")
+	mods {
+		register("runecast") { sourceSet(sourceSets.main.get()) }
+		register("runecast-gametest") { sourceSet(gametest) }
+	}
 
 	runs {
-		// If you want to make a testmod for your mod, right click on src, and create a new folder with the same name as source() below.
-		// Intellij should give suggestions for testmod folders.
-		register("testClient") {
-			source("test")
-			client()
-			configurations.transitiveImplementation
-		}
-		register("testServer") {
-			source("test")
+		register("gametestServer") {
+			source(gametest)
 			server()
-			configurations.transitiveImplementation
+			runDir("run/gametest")
+			programArgs("nogui")
+			property("runecast.gametest.report", gameTestReport.absolutePath)
 		}
 	}
 }
@@ -66,8 +74,8 @@ dependencies {
 
 	// convenience stuff
 	// adds some useful annotations for data classes. does not add any dependencies
-	compileOnly("org.projectlombok:lombok:1.18.42")
-	annotationProcessor("org.projectlombok:lombok:1.18.42")
+	compileOnly("org.projectlombok:lombok:1.18.48")
+	annotationProcessor("org.projectlombok:lombok:1.18.48")
 
 	// adds some useful annotations for miscellaneous uses. does not add any dependencies, though people without the lib will be missing some useful context hints.
 	implementation("org.jetbrains:annotations:23.0.0")
@@ -84,12 +92,14 @@ dependencies {
 	modImplementation("net.danygames2014:modmenu:${project.properties["modmenu_version"]}")
 	// https://github.com/Glass-Series/Always-More-Items
 	modImplementation("net.glasslauncher.mods:AlwaysMoreItems:${project.properties["alwaysmoreitems_version"]}")
+	// Required by AlwaysMoreItems since 1.10.x
+	modImplementation("net.glasslauncher.mods:glass-networking:${project.properties["glassnetworking_version"]}")
 
 	// JSON parsing for recipe files
-	implementation("com.google.code.gson:gson:2.10.1")
+	implementation("com.google.code.gson:gson:2.15.0")
 
 	// Unit testing
-	testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
+	testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -127,6 +137,37 @@ tasks.withType<Jar> {
 
 tasks.test {
 	useJUnitPlatform()
+}
+
+// Gradle itself needs JDK 25+ (loom 1.19), but the b1.7.3 client needs java.applet, removed in JDK 26.
+// Launch every game run (client, server, gametest) on JDK 21.
+tasks.withType<net.fabricmc.loom.task.AbstractRunTask>().configureEach {
+	javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+tasks.named<JavaExec>("runGametestServer") {
+	// A crash on the server thread can leave the JVM alive; never let that hang the build.
+	timeout = Duration.ofMinutes(5)
+	doFirst {
+		// Fresh world every run so scenarios never see leftovers from a previous one.
+		delete(gameTestDir.resolve("world"), gameTestReport)
+		gameTestDir.mkdirs()
+		gameTestDir.resolve("server.properties").writeText(
+			"online-mode=false\nlevel-name=world\nlevel-seed=runecast\nspawn-animals=false\nspawn-monsters=false\nserver-port=25599\n"
+		)
+	}
+}
+
+tasks.register("runGameTest") {
+	group = "verification"
+	description = "Runs the in-world Runecast scenarios on a dedicated server and fails unless all pass."
+	dependsOn("runGametestServer")
+	doLast {
+		if (!gameTestReport.exists()) throw GradleException("Game test produced no report: $gameTestReport")
+		val report = gameTestReport.readText()
+		println(report)
+		if (!report.lines().contains("RESULT PASS")) throw GradleException("Game test failed, see $gameTestReport")
+	}
 }
 
 // Tells gradle to not generate module files for maven.

@@ -13,7 +13,8 @@ public class LivingEntityFallMixin {
     @ModifyVariable(method = "onLanding", at = @At("HEAD"), argsOnly = true, index = 1)
     private float onFall(float distance) {
         if (!((Object) this instanceof PlayerEntity player)) return distance;
-        ItemStack boots = player.inventory.getArmorStack(0);
+        // armor[0] is boots; getArmorStack(int) is client-only in b1.7.3 and crashes dedicated servers
+        ItemStack boots = player.inventory.armor[0];
         if (boots == null) return distance;
         return EffectRegistry.applyFall(boots, distance);
     }

@@ -1,0 +1,50 @@
+{
+  "display_name": "Knockback",
+  "enchantment": "runecast:knockback",
+  "max_level": 2,
+  "effects": [
+    {
+      "attribute": "knockback_bonus",
+      "shape": "additive_flat",
+      "per_level": 1.0
+    }
+  ],
+  "recipes": [
+    {
+      "from_level": 0,
+      "to_level": 1,
+      "targets": [
+        "minecraft:wooden_sword",
+        "minecraft:stone_sword",
+        "minecraft:iron_sword",
+        "minecraft:golden_sword",
+        "minecraft:diamond_sword"
+      ],
+      "ingredients": [
+        {
+          "item": "minecraft:slime_ball",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "from_level": 1,
+      "to_level": 2,
+      "targets": [
+        "minecraft:iron_sword",
+        "minecraft:golden_sword",
+        "minecraft:diamond_sword"
+      ],
+      "ingredients": [
+        {
+          "item": "minecraft:slime_ball",
+          "count": 8
+        },
+        {
+          "item": "minecraft:piston",
+          "count": 2
+        }
+      ]
+    }
+  ]
+}

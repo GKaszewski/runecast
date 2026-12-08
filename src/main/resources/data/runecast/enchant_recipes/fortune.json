@@ -1,0 +1,56 @@
+{
+  "display_name": "Fortune",
+  "enchantment": "runecast:fortune",
+  "max_level": 2,
+  "effects": [
+    {
+      "attribute": "loot_bonus",
+      "shape": "additive_flat",
+      "per_level": 1.0
+    }
+  ],
+  "recipes": [
+    {
+      "from_level": 0,
+      "to_level": 1,
+      "targets": [
+        "minecraft:iron_pickaxe",
+        "minecraft:golden_pickaxe",
+        "minecraft:diamond_pickaxe"
+      ],
+      "ingredients": [
+        {
+          "item": "minecraft:dye",
+          "meta": 4,
+          "count": 8
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "from_level": 1,
+      "to_level": 2,
+      "targets": [
+        "minecraft:diamond_pickaxe"
+      ],
+      "ingredients": [
+        {
+          "item": "minecraft:dye",
+          "meta": 4,
+          "count": 16
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 8
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        }
+      ]
+    }
+  ]
+}

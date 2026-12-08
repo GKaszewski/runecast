@@ -1,33 +1,32 @@
 package dev.gabrielkaszewski.runecast.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.gabrielkaszewski.runecast.effect.EffectRegistry;
+import dev.gabrielkaszewski.runecast.effect.KnockbackApplicator;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerEntity.class)
 public class LivingEntityAttackMixin {
-    @Inject(method = "attack", at = @At("RETURN"))
-    private void onAttack(Entity target, CallbackInfo ci) {
-        if (!(target instanceof LivingEntity living)) return;
+    /**
+     * Folds the enchantment bonus into vanilla's own hit, so it respects invulnerability frames;
+     * a separate second hit would always be swallowed by the hurtTime the first one sets.
+     */
+    @WrapOperation(
+        method = "attack",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/Entity;I)Z")
+    )
+    private boolean runecast$enchantedHit(Entity target, Entity attacker, int amount, Operation<Boolean> original) {
+        if (!(target instanceof LivingEntity)) return original.call(target, attacker, amount);
         PlayerEntity self = (PlayerEntity) (Object) this;
         ItemStack held = self.inventory.getSelectedItem();
-        if (held == null) return;
-        float bonus = EffectRegistry.computeAttackBonus(held);
-        int extraInt = Math.round(bonus);
-        if (extraInt > 0) {
-            if (living.hurtTime > 0) return;
-            ((LivingEntityAccessor) living).invokeApplyDamage(extraInt);
-        }
-
-        int knockback = Math.round(EffectRegistry.computeKnockbackBonus(held));
-        if (knockback > 0) {
-            living.applyKnockback(self, knockback, self.x - target.x, self.z - target.z);
-        }
+        boolean hit = original.call(target, attacker, amount + EffectRegistry.attackDamageBonus(held));
+        if (hit) KnockbackApplicator.push(target, self, EffectRegistry.knockbackBonus(held));
+        return hit;
     }
 }
