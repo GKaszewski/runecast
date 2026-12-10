@@ -10,25 +10,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Gradle (loom 1.19) needs JDK 25+; the game runs use a JDK 21 toolchain (see build.gradle.kts).
       # The last version listed becomes JAVA_HOME.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: |
             21
             25
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Build, unit tests, game test
         run: ./gradlew build runGameTest -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 --console=plain
 
       - name: Upload game test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gametest-report
           path: |
@@ -37,7 +37,7 @@ jobs:
             run/gametest/logs/
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: runecast-jar
           path: build/libs/*.jar
@@ -49,7 +49,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Tag must match mod_version
         run: |
@@ -59,7 +59,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: runecast-jar
           path: dist
