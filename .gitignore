@@ -36,3 +36,6 @@ run/*
 
 # brainstorming mockups
 .superpowers/
+
+# Runecast Creator
+creator/src/generated/runecast-data.json
