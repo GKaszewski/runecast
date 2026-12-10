@@ -7,9 +7,9 @@ function focus(path: string) {
   el?.focus()
 }
 
-/** Issues under `prefix`; clicking one jumps to the field. */
+/** Issues under `prefix` (all when empty); clicking one jumps to the field. */
 export function IssueList({ issues, prefix }: { issues: Issue[]; prefix: string }) {
-  const own = issues.filter(i => i.path === prefix || i.path.startsWith(`${prefix}.`))
+  const own = prefix === '' ? issues : issues.filter(i => i.path === prefix || i.path.startsWith(`${prefix}.`))
   if (own.length === 0) {
     return <p className="flex items-center gap-2 text-[#2a7a1f]"><CheckCircleIcon weight="fill" />No problems found.</p>
   }

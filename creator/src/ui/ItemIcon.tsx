@@ -12,7 +12,7 @@ const SHAPES: [RegExp, string[]][] = [
   [/_ore(_lit)?$/, ['ssssssss', 'ssmmssss', 'ssmmssms', 'ssssssss', 'smsssmms', 'ssssssms', 'ssmmssss', 'ssssssss']],
   [/ingot$/, ['........', '........', '..mmmmmm', '.mmmmmmd', 'mmmmmmdd', 'dddddd..', '........', '........']],
   [/(dust|redstone|sugar|gunpowder)$/, ['........', '...m....', '.m..m.m.', '..mmm...', '.mmmmm..', 'm.mmm.m.', '..m.m...', '........']],
-  [/(diamond|emerald|gem|lapis|dye|ball|pearl)$/, ['........', '..mmmm..', '.mmmmmm.', 'mmmmmmmm', '.mmmmmm.', '..mmmm..', '...mm...', '........']],
+  [/(diamond|emerald|gem|lapis|dye|ball|pearl|flint)$/, ['........', '..mmmm..', '.mmmmmm.', 'mmmmmmmm', '.mmmmmm.', '..mmmm..', '...mm...', '........']],
 ]
 const BLOCK = ['dddddddd', 'dmmmmmmd', 'dmmmmmmd', 'dmmmmmmd', 'dmmmmmmd', 'dmmmmmmd', 'dmmmmmmd', 'dddddddd']
 

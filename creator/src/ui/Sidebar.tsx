@@ -1,6 +1,5 @@
 import { PlusIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { runecastData } from '@/domain/data'
 import type { Issue } from '@/domain/types'
@@ -57,4 +56,4 @@ export function Sidebar({ api, selection, select, extra }: {
   )
 }
 
-export { Entry, Heading, Button as SidebarButton }
+export { Entry, Heading }
