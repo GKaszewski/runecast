@@ -26,6 +26,9 @@ jobs:
       - name: Build, unit tests, game test
         run: ./gradlew build runGameTest -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 --console=plain
 
+      - name: Vanilla id list is up to date
+        run: git diff --exit-code creator/src/generated/vanilla-ids.json
+
       - name: Upload game test report
         if: failure()
         uses: actions/upload-artifact@v7

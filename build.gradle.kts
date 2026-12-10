@@ -41,6 +41,8 @@ loom {
 			runDir("run/gametest")
 			programArgs("nogui")
 			property("runecast.gametest.report", gameTestReport.absolutePath)
+			// Item/block ids for the Runecast Creator website; committed, CI checks it is current.
+			property("runecast.gametest.vanillaIds", file("creator/src/generated/vanilla-ids.json").absolutePath)
 		}
 	}
 }

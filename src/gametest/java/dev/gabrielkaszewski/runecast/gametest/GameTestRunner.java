@@ -1,15 +1,21 @@
 package dev.gabrielkaszewski.runecast.gametest;
 
+import com.google.gson.GsonBuilder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
+import net.modificationstation.stationapi.api.registry.BlockRegistry;
+import net.modificationstation.stationapi.api.registry.ItemRegistry;
+import net.modificationstation.stationapi.api.util.Identifier;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Drives the in-world scenarios from the dedicated server's tick loop:
@@ -73,6 +79,11 @@ public final class GameTestRunner {
                 lines.add("FAIL " + s.name() + ": " + error);
             }
         }
+        String dumpError = dumpVanillaIds();
+        if (dumpError != null) {
+            failures++;
+            lines.add("FAIL vanilla id dump: " + dumpError);
+        }
         lines.add(failures == 0 ? "RESULT PASS" : "RESULT FAIL (" + failures + ")");
         lines.forEach(l -> System.out.println("[runecast-gametest] " + l));
 
@@ -83,5 +94,29 @@ public final class GameTestRunner {
             System.err.println("[runecast-gametest] could not write report " + report + ": " + e);
         }
         server.stop();
+    }
+
+    /**
+     * Writes every registered vanilla item and block id for the Runecast Creator website, when Gradle asks for it.
+     * @return null on success or when not requested, else the error
+     */
+    private static String dumpVanillaIds() {
+        String target = System.getProperty("runecast.gametest.vanillaIds");
+        if (target == null) return null;
+        Map<String, List<String>> ids = new LinkedHashMap<>();
+        ids.put("items", vanillaIds(ItemRegistry.INSTANCE.getIds()));
+        ids.put("blocks", vanillaIds(BlockRegistry.INSTANCE.getIds()));
+        try {
+            Path path = Path.of(target);
+            Files.createDirectories(path.getParent());
+            Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(ids) + "\n");
+            return null;
+        } catch (IOException e) {
+            return e.toString();
+        }
+    }
+
+    private static List<String> vanillaIds(Set<Identifier> ids) {
+        return ids.stream().map(Identifier::toString).filter(id -> id.startsWith("minecraft:")).sorted().toList();
     }
 }
