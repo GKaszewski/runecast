@@ -124,3 +124,9 @@ test('two enchantments that would share a file name', () => {
   const clash = base({ newEnchantments: [edge({ enchantment: 'othermod:fortune' })] })
   expect(has(run(clash), 'error', 'newEnchantments.0.enchantment')).toBe(true)
 })
+
+test('new enchantment id path must be a plain name (Runecast only reads one folder level)', () => {
+  for (const id of ['modernstructures:a/b', 'modernstructures:../../x', 'modernstructures:a.b']) {
+    expect(has(run(base({ newEnchantments: [edge({ enchantment: id })] })), 'error', 'newEnchantments.0.enchantment')).toBe(true)
+  }
+})

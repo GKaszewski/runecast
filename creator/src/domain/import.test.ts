@@ -62,3 +62,25 @@ test('broken JSON is skipped with a warning', () => {
   expect(p.fortuneOres).toEqual(['x:tin_ore'])
   expect(warnings.some(w => w.includes('x_bad.json'))).toBe(true)
 })
+
+test('malformed entries are skipped with a warning, never thrown', () => {
+  const cases = [
+    { enchantment: 'runecast:fortune', recipes: [null] },
+    { enchantment: 'runecast:fortune', recipes: [{ from_level: 0, to_level: 1, targets: 5, ingredients: [] }] },
+    { enchantment: 'x:edge', max_level: 1, effects: [null], recipes: [] },
+    { enchantment: 'x:edge', max_level: 1, effects: [{ attribute: 'attack_damage', shape: 'nope', per_level: 1 }], recipes: [] },
+    { enchantment: 'x:edge', max_level: 1, effects: [{ attribute: 'flying', shape: 'additive_flat', per_level: 1 }], recipes: [] },
+  ]
+  for (const c of cases) {
+    const result = importFiles([{ name: 'x_edge.json', data: JSON.stringify(c) }], runecastData)
+    expect(result.project.addons.length + result.project.newEnchantments.length).toBe(0)
+    expect(result.warnings.length).toBe(1)
+  }
+})
+
+test('mod ids with underscores round-trip', () => {
+  const p: Project = { ...project, modId: 'my_mod', newEnchantments: [{ ...project.newEnchantments[0], enchantment: 'my_mod:edge' }] }
+  const { project: back, warnings } = importFiles([{ name: 'z.zip', data: buildZip(toFiles(p)) }], runecastData)
+  expect(back.modId).toBe('my_mod')
+  expect(warnings).toEqual([])
+})

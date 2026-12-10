@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { effectFromJson, recipeFromJson } from './format'
-import { emptyProject, type Effect, type Project, type RunecastData } from './types'
+import { isAddon, isNewEnchantment } from './shape'
+import { emptyProject, type Addon, type Effect, type NewEnchantment, type Project, type RunecastData } from './types'
 
 export type ImportInput = { name: string; data: Uint8Array | string }
 
@@ -52,24 +53,38 @@ export function importFiles(files: ImportInput[], data: RunecastData): { project
       continue
     }
     if (typeof json?.enchantment !== 'string') { warnings.push(`${name}: no "enchantment" id, skipped`); continue }
-    if (name.includes('_')) modIds.push(name.slice(0, name.indexOf('_')))
-    const recipes = Array.isArray(json.recipes) ? json.recipes.map(recipeFromJson) : []
-    if (runecastIds.has(json.enchantment)) {
-      if ('max_level' in json || 'display_name' in json || 'effects' in json) {
-        warnings.push(`${name}: Runecast keeps its own max level, name and effects for ${json.enchantment}; those fields were ignored`)
+    const fileNotes: string[] = []
+    let entry: Addon | NewEnchantment
+    try {
+      const recipes = Array.isArray(json.recipes) ? json.recipes.map(recipeFromJson) : []
+      if (runecastIds.has(json.enchantment)) {
+        if ('max_level' in json || 'display_name' in json || 'effects' in json) {
+          fileNotes.push(`${name}: Runecast keeps its own max level, name and effects for ${json.enchantment}; those fields were ignored`)
+        }
+        entry = { enchantment: json.enchantment, recipes }
+      } else {
+        const effects = (Array.isArray(json.effects) ? json.effects : []).map(effectFromJson)
+        if (effects.some((e: object) => 'custom' in e)) fileNotes.push(`${name}: custom (Java) effects can't be edited here and were dropped`)
+        entry = {
+          enchantment: json.enchantment,
+          displayName: json.display_name ?? json.enchantment.slice(json.enchantment.indexOf(':') + 1),
+          maxLevel: json.max_level ?? 1,
+          effects: effects.filter((e: object): e is Effect => !('custom' in e)),
+          recipes,
+        }
       }
-      project.addons.push({ enchantment: json.enchantment, recipes })
-    } else {
-      const effects = (Array.isArray(json.effects) ? json.effects : []).map(effectFromJson)
-      if (effects.some((e: object) => 'custom' in e)) warnings.push(`${name}: custom (Java) effects can't be edited here and were dropped`)
-      project.newEnchantments.push({
-        enchantment: json.enchantment,
-        displayName: json.display_name ?? json.enchantment.slice(json.enchantment.indexOf(':') + 1),
-        maxLevel: json.max_level ?? 1,
-        effects: effects.filter((e: object): e is Effect => !('custom' in e)),
-        recipes,
-      })
+    } catch {
+      entry = null as never
     }
+    const ok = runecastIds.has(json.enchantment) ? isAddon(entry) : isNewEnchantment(entry)
+    if (!ok) { warnings.push(`${name}: not in Runecast's format (or uses an unknown effect), skipped`); continue }
+    warnings.push(...fileNotes)
+    // File names are <modid>_<enchantment path>.json; the mod id itself may contain underscores.
+    const suffix = `_${json.enchantment.slice(json.enchantment.indexOf(':') + 1)}.json`
+    if (name.endsWith(suffix) && name.length > suffix.length) modIds.push(name.slice(0, -suffix.length))
+    else if (name.includes('_')) modIds.push(name.slice(0, name.indexOf('_')))
+    if (runecastIds.has(json.enchantment)) project.addons.push(entry as Addon)
+    else project.newEnchantments.push(entry as NewEnchantment)
   }
 
   project.modId = modIds[0] ?? ''

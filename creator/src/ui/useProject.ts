@@ -8,8 +8,10 @@ export type Selection = { kind: 'addon' | 'new'; index: number } | { kind: 'ores
 
 /** The project, autosaved to this browser, with its validation issues. */
 export function useProject() {
-  const [project, setProject] = useState<Project>(() => loadProject(localStorage) ?? emptyProject)
-  useEffect(() => saveProject(localStorage, project), [project])
+  const [project, setProject] = useState<Project>(() => {
+    try { return loadProject(localStorage) ?? emptyProject } catch { return emptyProject } // storage may be blocked
+  })
+  useEffect(() => { try { saveProject(localStorage, project) } catch { /* storage blocked */ } }, [project])
   const issues: Issue[] = useMemo(() => validate(project, runecastData, vanillaIds), [project])
   return {
     project,

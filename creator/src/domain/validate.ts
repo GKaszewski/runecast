@@ -4,6 +4,8 @@ import type { Effect, Issue, Project, Recipe, RunecastData, VanillaIds } from '.
 
 const ID = /^[a-z0-9_]+:[a-z0-9_/.]+$/
 const MOD_ID = /^[a-z0-9_]+$/
+/** Runecast reads one folder level, so the id's path becomes a plain file name. */
+const NEW_ID = /^[a-z0-9_]+:[a-z0-9_]+$/
 export const MAX_NEW_LEVEL = 10
 
 export const normalizeId = (raw: string) => raw.trim()
@@ -58,7 +60,7 @@ export function validate(project: Project, data: RunecastData, vanilla: VanillaI
 
   project.newEnchantments.forEach((n, i) => {
     const prefix = `newEnchantments.${i}`
-    if (!ID.test(n.enchantment)) err(`${prefix}.enchantment`, 'Id must look like yourmod:name (lowercase, digits, _).')
+    if (!NEW_ID.test(n.enchantment)) err(`${prefix}.enchantment`, 'Id must look like yourmod:name (lowercase letters, digits and _ only).')
     else if (runecast.has(n.enchantment)) err(`${prefix}.enchantment`, `${n.enchantment} is Runecast's own; add recipes to it as an add-on instead.`)
     else if (project.newEnchantments.findIndex(o => o.enchantment === n.enchantment) < i) err(`${prefix}.enchantment`, 'Another new enchantment already uses this id.')
     else claimFile(`${prefix}.enchantment`, n.enchantment)

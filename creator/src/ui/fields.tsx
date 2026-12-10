@@ -40,7 +40,7 @@ export function NumberInput({ value, onChange, issues, path, min, step = 1, clas
   return (
     <Input
       type="number"
-      value={value === undefined || Number.isNaN(value) ? '' : value}
+      value={value === undefined || value === null || Number.isNaN(value) ? '' : value}
       min={min}
       step={step}
       readOnly={readOnly}
