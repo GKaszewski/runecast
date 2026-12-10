@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Gradle (loom 1.19) needs JDK 25+; the game runs use a JDK 21 toolchain (see build.gradle.kts).
+      # The last version listed becomes JAVA_HOME.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build, unit tests, game test
+        run: ./gradlew build runGameTest -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 --console=plain
+
+      - name: Upload game test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-report
+          path: |
+            run/gametest/gametest-report.txt
+            run/gametest/server.log
+            run/gametest/logs/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runecast-jar
+          path: build/libs/*.jar
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag must match mod_version
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match mod_version=${version} in gradle.properties"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: runecast-jar
+          path: dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/*.jar --title "Runecast ${GITHUB_REF_NAME}" --generate-notes
