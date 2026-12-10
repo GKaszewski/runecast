@@ -45,6 +45,42 @@ jobs:
           name: runecast-jar
           path: build/libs/*.jar
 
+  creator:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: creator
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run build
+
+      # The site tracks the latest release only, so it is published from version tags.
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: creator/dist
+
+  pages:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, creator]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build

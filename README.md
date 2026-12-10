@@ -55,6 +55,16 @@ Targets by enchantment: Sharpness, Knockback → swords · Efficiency → pickax
 
 Fortune only affects coal, diamond, redstone and lapis ore ([ADR 0003](docs/adr/0003-fortune-ore-whitelist.md)). Reach is applied on the client (base reach 4 blocks, +1 per level). A vanilla Beta server ignores digs whose block centre is more than 6 blocks away, so on multiplayer Reach I always works but blocks at the very edge of Reach II may not break.
 
+## Runecast Creator
+
+Making an add-on for your own mod? The **[Runecast Creator](https://gkaszewski.github.io/runecast/)** builds the
+JSON files in the browser, checks them against the same rules Runecast uses, and gives you a zip to unzip into
+your mod's `src/main/resources`. It always matches the latest Runecast release. Source: [`creator/`](creator/).
+
+Maintainers: the site is deployed by CI when a `v*` tag is pushed. Enable it once under
+**Settings → Pages → Source: GitHub Actions**. Run it locally with `cd creator && bun install && bun run dev`;
+tests: `bun run test`.
+
 ## Development
 
 Requires two JDKs: **25+ to run Gradle** (loom 1.19) and **21 to run the game** (the Beta client needs `java.applet`, removed in JDK 26). The build picks JDK 21 for game runs automatically via a Gradle toolchain; point Gradle itself at a newer JDK:

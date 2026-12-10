@@ -135,6 +135,9 @@ Runecast reads `data/runecast/enchant_recipes/` and `data/runecast/fortune_ores/
 so another mod makes its items enchantable by shipping JSON in its own jar. No dependency on Runecast's code
 is needed; without Runecast installed the files are ignored.
 
+The easiest way is the **[Runecast Creator](https://gkaszewski.github.io/runecast/)** website: it writes these
+files for you and checks them. The rest of this section explains the files by hand.
+
 **Make your items enchantable** — add a file naming an existing enchantment, with only `enchantment` and
 `recipes`. Prefix the file name with your mod id so it can't clash. E.g.
 `data/runecast/enchant_recipes/yourmod_fortune.json`:
