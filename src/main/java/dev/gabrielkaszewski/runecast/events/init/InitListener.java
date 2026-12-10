@@ -3,6 +3,7 @@ package dev.gabrielkaszewski.runecast.events.init;
 import dev.gabrielkaszewski.runecast.effect.*;
 import dev.gabrielkaszewski.runecast.packet.EnchantParticlePacket;
 import dev.gabrielkaszewski.runecast.recipe.RecipeRegistry;
+import dev.gabrielkaszewski.runecast.util.ModResources;
 import net.mine_diver.unsafeevents.listener.EventListener;
 import net.minecraft.item.ItemStack;
 import net.modificationstation.stationapi.api.event.entity.player.PlayerEvent;
@@ -38,7 +39,8 @@ public class InitListener {
         EffectRegistry.registerLoot(LootApplicator.ATTRIBUTE_ID, LootApplicator.DEFAULT);
         EffectRegistry.registerCustomMining(CustomMiningEffect.UNDERWATER_MINING_BOOST_ID, CustomMiningEffect.UNDERWATER_MINING_BOOST);
 
-        // Load recipes + effect definitions from JSON
+        // Load data from Runecast and any mod shipping data/runecast/... files
+        BonusOres.load(ModResources.readJsonFiles(BonusOres.DATA_DIR));
         List<EffectDefinition> defs = RecipeRegistry.load();
         EffectRegistry.loadDefinitions(defs);
         LOGGER.info("Runecast: loaded {} recipes", RecipeRegistry.getAll().size());

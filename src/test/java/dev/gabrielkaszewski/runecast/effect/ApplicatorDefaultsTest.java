@@ -1,5 +1,6 @@
 package dev.gabrielkaszewski.runecast.effect;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,9 +48,13 @@ public class ApplicatorDefaultsTest {
     }
 
     @Test
-    void lootDefaultGivesNoExtraRollsOutsideTheOreWhitelist() {
-        // Non-ores (null here; real ore blocks are covered by the in-world game test) must never get
-        // extra rolls: blocks that drop themselves or their crafting ingredients would be duplicable.
+    void lootDefaultGivesExtraRollsOnlyToListedOres() {
+        // Unlisted blocks must never get extra rolls: blocks that drop themselves or their crafting
+        // ingredients would be duplicable.
+        BonusOres.load(List.of("{\"blocks\": [\"minecraft:coal_ore\"]}", "{\"blocks\": [\"othermod:tin_ore\"]}"));
+        assertEquals(3f, LootApplicator.DEFAULT.apply(3.0f, "minecraft:coal_ore"), 0.001f);
+        assertEquals(3f, LootApplicator.DEFAULT.apply(3.0f, "othermod:tin_ore"), 0.001f);
+        assertEquals(0f, LootApplicator.DEFAULT.apply(3.0f, "minecraft:gold_block"), 0.001f);
         assertEquals(0f, LootApplicator.DEFAULT.apply(3.0f, null), 0.001f);
     }
 

@@ -2,6 +2,8 @@ package dev.gabrielkaszewski.runecast.gametest;
 
 import dev.gabrielkaszewski.runecast.gametest.mixin.EntityInvoker;
 import dev.gabrielkaszewski.runecast.gametest.mixin.ServerPlayerEntityAccessor;
+import dev.gabrielkaszewski.runecast.detection.RitualDetector;
+import dev.gabrielkaszewski.runecast.effect.BonusOres;
 import dev.gabrielkaszewski.runecast.effect.EffectRegistry;
 import dev.gabrielkaszewski.runecast.nbt.EnchantmentNbt;
 import dev.gabrielkaszewski.runecast.recipe.EnchantIngredient;
@@ -19,6 +21,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.world.ServerWorld;
 import net.minecraft.world.World;
 import net.modificationstation.stationapi.api.entity.player.StationFlatteningPlayerInventory;
+import net.modificationstation.stationapi.api.registry.BlockRegistry;
 import net.modificationstation.stationapi.api.registry.ItemRegistry;
 import net.modificationstation.stationapi.api.util.Identifier;
 
@@ -50,6 +53,14 @@ final class Scenarios {
                 }
                 return unknown.isEmpty() ? null : "unknown ids " + new java.util.TreeSet<>(unknown);
             }),
+            instant("every fortune ore id is a registered block", site -> {
+                List<String> unknown = BonusOres.getAll().stream()
+                    .filter(id -> !BlockRegistry.INSTANCE.containsId(Identifier.of(id))).toList();
+                return unknown.isEmpty() ? null : "unknown block ids " + unknown;
+            }),
+            instant("recipe add-ons load from other mods", site ->
+                // gametest_addon.json lives in the runecast-gametest mod, not in runecast
+                RitualDetector.isValidTarget("minecraft:golden_hoe") ? null : "golden hoe add-on recipe not loaded"),
 
             // ── Ritual: drop items, let the world tick, inspect the result ──
             ritual("sharpness 0->1 consumes ingredients", SHARPNESS,

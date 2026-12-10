@@ -49,8 +49,8 @@ public final class EffectRegistry {
     /** Extra knockback strength for a landed melee hit. */
     public static int knockbackBonus(ItemStack weapon)    { return Math.round(computeKnockbackBonus(weapon)); }
     public static float computeReachBonus(ItemStack stack)    { return sumGenericEffects(stack, REACH,     ReachApplicator::apply); }
-    public static float computeLootBonus(ItemStack stack, Block block) {
-        return sumGenericEffects(stack, LOOT, (app, fv) -> app.apply(fv, block));
+    public static float computeLootBonus(ItemStack stack, String blockId) {
+        return sumGenericEffects(stack, LOOT, (app, fv) -> app.apply(fv, blockId));
     }
 
     /** Fold: each applicator transforms the running value. */

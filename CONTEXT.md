@@ -15,7 +15,7 @@ A vanilla item dropped on the ground within the ritual radius of the target. Con
 An ingredient may require a specific item metadata, e.g. lapis lazuli is `minecraft:dye` with `meta` 4. Without `meta`, every variant of the item counts. A ritual cluster counts each stack under its plain id and under `id@meta`.
 
 **Recipe**
-A JSON rule mapping `(target type, from_level, ingredient set)` → `to_level`. Loaded at startup from `data/runecast/enchant_recipes/` (ADR 0002). Multiple entries per file allow incremental leveling and level skipping.
+A JSON rule mapping `(target type, from_level, ingredient set)` → `to_level`. Loaded at startup from `data/runecast/enchant_recipes/` in Runecast and in any other mod (ADR 0002); another mod's file can add its items as targets of an existing enchantment. Multiple entries per file allow incremental leveling and level skipping.
 
 **Ritual**
 Placing a target and ingredients within range. Valid when exactly one target and all required ingredients (with counts, and variants where specified) are in the ritual radius. Fires after the settle timer, re-validated at fire time.
@@ -43,7 +43,7 @@ A game property a Generic effect modifies. Each has one `…Applicator` in Java,
 | `knockback_bonus` | landed melee hit | held item |
 | `fall_damage_reduction` | landing | boots |
 | `durability_skip_chance` | `ItemStack.damage` | the damaged item |
-| `loot_bonus` | `Block.afterBreak` — ores only (ADR 0003) | held item |
+| `loot_bonus` | `Block.afterBreak` — listed ores only, `data/runecast/fortune_ores/` (ADR 0003) | held item |
 | `reach_distance` | StationAPI `PlayerEvent.Reach` (client) | held item |
 
 **Formula**

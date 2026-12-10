@@ -47,8 +47,7 @@ public class RecipeRegistryTest {
     @Test
     void parsesEffectDefinition() throws Exception {
         String json = loadTestJson();
-        EffectDefinition def = RecipeRegistry.loadJsonFileForTest(json);
-        EffectRegistry.loadDefinitions(def != null ? List.of(def) : List.of());
+        EffectRegistry.loadDefinitions(RecipeRegistry.loadAll(List.of(json)));
 
         var lookup = EffectRegistry.getDefinition("runecast:sharpness");
         assertNotNull(lookup, "EffectDefinition should be registered after explicit loadDefinitions");

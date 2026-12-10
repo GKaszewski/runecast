@@ -1,0 +1,11 @@
+{
+  "enchantment": "runecast:sharpness",
+  "recipes": [
+    {
+      "from_level": 0,
+      "to_level": 1,
+      "targets": ["minecraft:golden_hoe"],
+      "ingredients": [{"item": "minecraft:flint", "count": 2}]
+    }
+  ]
+}

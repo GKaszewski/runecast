@@ -129,6 +129,42 @@ A misspelled attribute is silently ignored — check the effect in game.
 
 An unknown shape fails loading with `Unknown formula shape`.
 
+## From another mod
+
+Runecast reads `data/runecast/enchant_recipes/` and `data/runecast/fortune_ores/` from **every** loaded mod,
+so another mod makes its items enchantable by shipping JSON in its own jar. No dependency on Runecast's code
+is needed; without Runecast installed the files are ignored.
+
+**Make your items enchantable** — add a file naming an existing enchantment, with only `enchantment` and
+`recipes`. Prefix the file name with your mod id so it can't clash. E.g.
+`data/runecast/enchant_recipes/yourmod_fortune.json`:
+
+```json
+{
+  "enchantment": "runecast:fortune",
+  "recipes": [
+    {
+      "from_level": 0, "to_level": 1,
+      "targets": ["yourmod:silver_pickaxe"],
+      "ingredients": [{"item": "minecraft:dye", "meta": 4, "count": 8}, {"item": "minecraft:gold_ingot", "count": 4}]
+    }
+  ]
+}
+```
+
+The effects, display name and `max_level` stay Runecast's: an add-on recipe above `max_level` is skipped, and
+an add-on can't redefine an enchantment's effects. The usual rules apply (never use a target as an ingredient
+elsewhere). An add-on may also define a whole new enchantment, as in the section above.
+
+**Let Fortune multiply your ores** — `data/runecast/fortune_ores/yourmod.json`:
+
+```json
+{"blocks": ["yourmod:tin_ore"]}
+```
+
+Only list ores whose drop can't be placed back as the same block (an ore that drops itself would be a dupe,
+ADR 0003).
+
 ## Add a new kind of effect (Java)
 
 Keep the mixin thin and the logic in `effect/` (see Architecture Constraints in CONTEXT.md).

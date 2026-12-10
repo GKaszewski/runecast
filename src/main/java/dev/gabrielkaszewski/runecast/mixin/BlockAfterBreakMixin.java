@@ -1,6 +1,7 @@
 package dev.gabrielkaszewski.runecast.mixin;
 
 import dev.gabrielkaszewski.runecast.effect.EffectRegistry;
+import dev.gabrielkaszewski.runecast.util.BlockIds;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -18,7 +19,7 @@ public class BlockAfterBreakMixin {
         ItemStack held = player.inventory.getSelectedItem();
         if (held == null) return;
         Block self = (Block) (Object) this;
-        int extraRolls = Math.round(EffectRegistry.computeLootBonus(held, self));
+        int extraRolls = Math.round(EffectRegistry.computeLootBonus(held, BlockIds.resolve(self)));
         for (int i = 0; i < extraRolls; i++) {
             self.dropStacks(world, x, y, z, meta);
         }

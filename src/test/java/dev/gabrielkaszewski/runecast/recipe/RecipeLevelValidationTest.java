@@ -21,7 +21,7 @@ class RecipeLevelValidationTest {
     }
 
     private static List<Integer> loadedToLevels(String json) {
-        RecipeRegistry.loadJsonFileForTest(json);
+        RecipeRegistry.loadAll(List.of(json));
         return RecipeRegistry.getAll().stream().map(EnchantRecipe::getToLevel).toList();
     }
 

@@ -2,15 +2,11 @@ package dev.gabrielkaszewski.runecast.recipe;
 
 import com.google.gson.*;
 import dev.gabrielkaszewski.runecast.effect.*;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
+import dev.gabrielkaszewski.runecast.util.ModResources;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.io.IOException;
-import java.nio.file.*;
 import java.util.*;
-import java.util.stream.Stream;
 
 public final class RecipeRegistry {
     private static final String RECIPE_DIR = "data/runecast/enchant_recipes";
@@ -21,46 +17,48 @@ public final class RecipeRegistry {
 
     private RecipeRegistry() {}
 
+    /** Loads recipe files from Runecast and from every other mod that ships them (see {@link #loadAll}). */
     public static List<EffectDefinition> load() {
-        RECIPES.clear();
-        DISPLAY_NAMES.clear();
-        List<EffectDefinition> defs = new ArrayList<>();
-        ModContainer mod = FabricLoader.getInstance().getModContainer("runecast").orElseThrow();
-        // findPath searches every root: dev runs split classes and resources into separate roots.
-        Path dir = mod.findPath(RECIPE_DIR).filter(Files::isDirectory).orElse(null);
-        if (dir == null) {
-            LOGGER.warn("[Runecast] Recipe directory {} not found in {} — no enchantments will be available",
-                RECIPE_DIR, mod.getRootPaths());
-            return defs;
+        List<String> files = ModResources.readJsonFiles(RECIPE_DIR);
+        if (files.isEmpty()) {
+            LOGGER.warn("[Runecast] No recipe files found at {} — no enchantments will be available", RECIPE_DIR);
         }
-        try (Stream<Path> files = Files.list(dir)) {
-            files.filter(p -> p.toString().endsWith(".json")).forEach(path -> {
-                try {
-                    String json = Files.readString(path);
-                    EffectDefinition def = loadJsonFile(json);
-                    if (def != null) defs.add(def);
-                } catch (IOException e) {
-                    throw new RuntimeException("Failed to load recipe file: " + path, e);
-                }
-            });
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to list recipe directory", e);
-        }
-        return defs;
+        return loadAll(files);
     }
 
-    private static EffectDefinition loadJsonFile(String json) {
-        JsonObject root = GSON.fromJson(json, JsonObject.class);
-        Integer maxLevel = root.has("max_level") ? root.get("max_level").getAsInt() : null;
-        RECIPES.addAll(validLevels(parseFile(json), maxLevel));
-        String enchantmentId = root.get("enchantment").getAsString();
-        if (root.has("display_name")) {
-            DISPLAY_NAMES.put(enchantmentId, root.get("display_name").getAsString());
+    /**
+     * Several files may name the same enchantment: an add-on file (e.g. from another mod) needs only
+     * {@code enchantment} and {@code recipes}. The first file to declare {@code max_level}, {@code display_name}
+     * or {@code effects} for an enchantment wins, and every file's recipes are capped by that {@code max_level}.
+     */
+    static List<EffectDefinition> loadAll(List<String> jsons) {
+        RECIPES.clear();
+        DISPLAY_NAMES.clear();
+        List<JsonObject> roots = jsons.stream().map(j -> GSON.fromJson(j, JsonObject.class)).toList();
+        Map<String, Integer> maxLevels = new HashMap<>();
+        Map<String, EffectDefinition> defs = new LinkedHashMap<>();
+        for (JsonObject root : roots) {
+            String id = root.get("enchantment").getAsString();
+            if (root.has("max_level")) {
+                int max = root.get("max_level").getAsInt();
+                Integer first = maxLevels.putIfAbsent(id, max);
+                if (first != null && first != max) {
+                    LOGGER.warn("[Runecast] Ignoring max_level {} for {}: already set to {}", max, id, first);
+                }
+            }
+            if (root.has("display_name")) DISPLAY_NAMES.putIfAbsent(id, root.get("display_name").getAsString());
+            if (root.has("effects")) {
+                if (defs.containsKey(id)) {
+                    LOGGER.warn("[Runecast] Ignoring duplicate effects for {}: an earlier file defines them", id);
+                } else {
+                    defs.put(id, parseEffectDefinition(root));
+                }
+            }
         }
-        if (root.has("effects")) {
-            return parseEffectDefinition(root);
+        for (JsonObject root : roots) {
+            RECIPES.addAll(validLevels(parseRecipes(root), maxLevels.get(root.get("enchantment").getAsString())));
         }
-        return null;
+        return new ArrayList<>(defs.values());
     }
 
     /**
@@ -116,7 +114,10 @@ public final class RecipeRegistry {
     }
 
     public static List<EnchantRecipe> parseFile(String json) {
-        JsonObject root = GSON.fromJson(json, JsonObject.class);
+        return parseRecipes(GSON.fromJson(json, JsonObject.class));
+    }
+
+    private static List<EnchantRecipe> parseRecipes(JsonObject root) {
         String enchantmentId = root.get("enchantment").getAsString();
 
         JsonArray recipesArr = root.getAsJsonArray("recipes");
@@ -146,12 +147,6 @@ public final class RecipeRegistry {
     static String parseDisplayName(String json) {
         JsonObject root = GSON.fromJson(json, JsonObject.class);
         return root.has("display_name") ? root.get("display_name").getAsString() : null;
-    }
-
-    static EffectDefinition loadJsonFileForTest(String json) {
-        RECIPES.clear();
-        DISPLAY_NAMES.clear();
-        return loadJsonFile(json);
     }
 
     public static List<EnchantRecipe> getAll() {
