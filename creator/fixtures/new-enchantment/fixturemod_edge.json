@@ -1,0 +1,53 @@
+{
+  "display_name": "Edge",
+  "enchantment": "fixturemod:edge",
+  "max_level": 2,
+  "effects": [
+    {
+      "attribute": "attack_damage",
+      "shape": "additive_flat",
+      "per_level": 1.0
+    }
+  ],
+  "recipes": [
+    {
+      "from_level": 0,
+      "to_level": 1,
+      "targets": [
+        "fixturemod:silver_sword"
+      ],
+      "ingredients": [
+        {
+          "item": "minecraft:flint",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "from_level": 1,
+      "to_level": 2,
+      "targets": [
+        "fixturemod:silver_sword"
+      ],
+      "ingredients": [
+        {
+          "item": "minecraft:flint",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "from_level": 2,
+      "to_level": 3,
+      "targets": [
+        "fixturemod:silver_sword"
+      ],
+      "ingredients": [
+        {
+          "item": "minecraft:flint",
+          "count": 2
+        }
+      ]
+    }
+  ]
+}

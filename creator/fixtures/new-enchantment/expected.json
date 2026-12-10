@@ -1,0 +1,20 @@
+{
+  "kept": [
+    {
+      "enchantment": "fixturemod:edge",
+      "from_level": 0,
+      "to_level": 1,
+      "targets": [
+        "fixturemod:silver_sword"
+      ]
+    },
+    {
+      "enchantment": "fixturemod:edge",
+      "from_level": 1,
+      "to_level": 2,
+      "targets": [
+        "fixturemod:silver_sword"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "kept": [
+    {
+      "enchantment": "runecast:fortune",
+      "from_level": 0,
+      "to_level": 1,
+      "targets": [
+        "fixturemod:silver_pickaxe"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "enchantment": "runecast:fortune",
+  "recipes": [
+    {
+      "from_level": 0,
+      "to_level": 1,
+      "targets": [
+        "fixturemod:silver_pickaxe"
+      ],
+      "ingredients": [
+        {
+          "item": "minecraft:dye",
+          "meta": 4,
+          "count": 8
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}
